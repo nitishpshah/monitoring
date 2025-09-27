@@ -1,0 +1,15 @@
+ sensor_exporter:
+    build:
+      context: .
+      dockerfile: Dockerfile.sensors
+    container_name: sensor_exporter
+    ports:
+      - "8001:8001"
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/sys:ro
+      - /run/udev:/run/udev:ro
+      - /dev:/dev:ro
+    restart: unless-stopped
+    privileged: true
+

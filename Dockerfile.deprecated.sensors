@@ -1,0 +1,42 @@
+# Use a Python image with UV pre-installed
+FROM ghcr.io/astral-sh/uv:python3.12-bookworm-slim
+
+# Setup a non-root user
+RUN groupadd --system --gid 999 nonroot \
+ && useradd --system --gid 999 --uid 999 --create-home nonroot
+
+# Set working directory
+WORKDIR /app
+
+RUN apt-get update && apt-get install -y lm-sensors && rm -rf /var/lib/apt/lists/*
+
+# Enable bytecode compilation
+ENV UV_COMPILE_BYTECODE=1
+
+# Copy lockfile and pyproject for dependency installation
+COPY uv.lock pyproject.toml /app/
+COPY . /app
+
+# Install dependencies using lockfile
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-install-project --no-dev
+
+# Copy project source
+RUN chown -R nonroot:nonroot /app
+
+# Install the project itself
+RUN --mount=type=cache,target=/root/.cache/uv \
+    uv sync --locked --no-dev
+
+# Use the virtualenv in PATH
+ENV PATH="/app/.venv/bin:$PATH"
+
+# Reset entrypoint
+ENTRYPOINT []
+
+# Switch to non-root
+USER nonroot
+
+# Run sensors.py on port 8001 using UV
+CMD ["python", "sensor_exporter/sensors.py"]
+
